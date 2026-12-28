@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Observatoire des pharmacies du Togo | KGM Expertise</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+:root{--n:#101D35;--o:#C6A15B;--b:#F3F4F6;--g:#D9DDE3}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;font:16px/1.4 'Source Sans 3',system-ui,sans-serif;color:var(--n)}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;margin:0}h1{font-size:16px}h2{font-size:17px}h3{font-size:15px}
+header{background:var(--n);color:#fff;border-bottom:3px solid var(--o);padding:8px 14px;display:flex;gap:12px;align-items:center}
+header a{color:var(--o);text-decoration:none;font-size:22px}header p{margin:0;font-size:13px;opacity:.85}
+main{flex:1;min-height:0;display:flex}aside{width:370px;display:flex;flex-direction:column;min-height:0}
+#map{flex:1;min-width:0;min-height:0}
+nav{display:flex;background:var(--b)}nav button{flex:1;border:0;border-bottom:3px solid transparent;background:none;border-radius:0;padding:9px 2px}
+nav button[aria-selected=true]{border-color:var(--o);font-weight:600}
+section{overflow:auto;padding:12px;flex:1;display:none}section.on{display:block}
+button,input,select{font:inherit;color:var(--n)}
+button,.btn{cursor:pointer;border:1px solid var(--g);background:#fff;border-radius:4px;padding:6px 10px;text-decoration:none;color:var(--n)}
+.go{display:block;width:100%;background:var(--o);border-color:var(--o);font-family:Montserrat,sans-serif;font-weight:700;text-align:center;padding:12px}
+input,select{width:100%;padding:8px;border:1px solid var(--g);border-radius:4px;margin-bottom:6px;background:#fff}
+:focus-visible{outline:3px solid var(--o)}
+ul{list-style:none;padding:0;margin:8px 0}li button{width:100%;text-align:left;border-width:0 0 1px;border-radius:0}
+small{display:block;color:#5B6475}.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#fiche{border-left:4px solid var(--o);background:var(--b);padding:10px;margin-bottom:10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0}dt{color:#5B6475}dd{margin:0}
+table{width:100%;border-collapse:collapse}td{border-bottom:1px solid var(--g);padding:4px 0}td+td{text-align:right}
+#sheet{position:fixed;z-index:2000;left:50%;bottom:0;transform:translateX(-50%);width:min(430px,100%);background:#fff;border-top:4px solid var(--o);box-shadow:0 -6px 30px #0006;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#sheet[hidden]{display:none}
+.pin{display:block;width:22px;height:22px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 14px/18px sans-serif;text-align:center}
+.tools{display:flex;flex-direction:column;gap:4px}
+.leg{background:#fffe;padding:6px 8px;font-size:12px}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+@media(max-width:760px){main{flex-direction:column-reverse}aside{width:auto;height:50%}header p,.leg .k,#cur{display:none}}
+@media print{aside,#sheet,.tools,.leaflet-control-layers,.leaflet-control-zoom{display:none!important}}
+</style>
+</head>
+<body>
+<header><a href="index.html" aria-label="Retour à l’accueil">←</a><div><h1>Observatoire des pharmacies du Togo</h1><p>Une lecture géographique de la distribution des pharmacies au Togo. KGM Expertise</p></div></header>
+<main>
+<aside>
+<nav><button data-t="ex" aria-selected="true">Explorer</button><button data-t="st">Statistiques</button><button data-t="an">Analyses</button><button data-t="do">Données</button></nav>
+<section id="ex" class="on">
+<div id="fiche" hidden></div>
+<p id="etat" role="status">Chargement des données…</p>
+<input id="q" type="search" placeholder="Nom, commune, canton, préfecture…" aria-label="Rechercher une pharmacie">
+<select id="r" aria-label="Région"></select><select id="pf" aria-label="Préfecture"></select><select id="c" aria-label="Commune"></select><select id="t" aria-label="Type"></select><select id="s" aria-label="Secteur"></select>
+<button id="reset">Effacer les filtres</button>
+<ul id="list"></ul>
+</section>
+<section id="st">
+<p id="kpi">Données non chargées.</p>
+<select id="dim" aria-label="Répartition"><option value="r">Par région</option><option value="pf">Par préfecture</option><option value="c">Par commune (20 premières)</option><option value="t">Par type</option><option value="s">Par secteur</option><option value="a">Par année (champ « annee »)</option></select>
+<div id="cw" style="position:relative"><canvas id="ch"></canvas></div>
+<h3>Communes les moins représentées</h3>
+<table id="low"></table>
+</section>
+<section id="an">
+<p>Les distances sont à vol d’oiseau. Elles ne mesurent pas l’accès réel aux soins, qui exige des données de routes, de population et de mobilité.</p>
+<div class="row"><button id="nearMe">Les plus proches de moi</button><button id="nearSel">Les plus proches de la sélection</button></div>
+<ul id="near"></ul>
+<label>Rayon des zones tampons (km)<input id="km" type="number" min="0.1" step="0.5" value="2"></label>
+<div class="row"><button id="bufSel">Autour de la sélection</button><button id="bufAll">Autour des résultats</button><button id="bufX">Effacer</button></div>
+<p id="bufinfo" role="status"></p>
+<p>La carte de chaleur s’active dans le sélecteur de couches. Elle montre la concentration des points du fichier.</p>
+</section>
+<section id="do">
+<p id="n">Données non chargées.</p>
+<div class="row"><button id="csv">Exporter en CSV</button><button id="gj">Exporter en GeoJSON</button><button id="print">Imprimer ou enregistrer en PDF</button><button id="share">Copier le lien de la vue</button></div>
+<p>Source : pharmacies.geojson et communes.geojson. Le producteur et la date de collecte ne sont pas renseignés.</p>
+</section>
+</aside>
+<div id="map"></div>
+</main>
+<div id="sheet" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const F={r:'region_nom_bdd',pf:'prefecture_nom_bdd',c:'commune_nom_bdd',t:'pharmacie_type',s:'pharmacie_secteur',a:'annee'},NOM='Noms des communes';
+const LABEL={r:'Toutes les régions',pf:'Toutes les préfectures',c:'Toutes les communes',t:'Tous les types',s:'Tous les secteurs'},KEYS=['q',...Object.keys(LABEL)];
+const COL={'Officine de pharmacie':'#1F7A5C','Pharmacie de centre de santé':'#2B6CB0',"Pharmacie Régionale d'Approvisionnement":'#B23A48'};
+const J=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+let all=[],view=[],sel=null,A=null,communes=null,chart,meDot,token=0,loaded=false;
+
+/* Carte et couches */
+const map=L.map('map',{preferCanvas:true}).setView([8.6,1.1],7);
+const tile=(u,a)=>L.tileLayer(u,{attribution:a,maxZoom:19});
+const carto=s=>tile(`https://{s}.basemaps.cartocdn.com/${s}/{z}/{x}/{y}.png`,'© OpenStreetMap © CARTO');
+const osm=tile('https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap').addTo(map);
+const cluster=L.markerClusterGroup({maxClusterRadius:50,disableClusteringAtZoom:15,animate:false}).addTo(map);
+const heat=L.heatLayer([],{radius:20,blur:16}),buffers=L.layerGroup().addTo(map);
+const layers=L.control.layers({OpenStreetMap:osm,Clair:carto('light_all'),Sombre:carto('dark_all'),Satellite:tile('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Imagerie © Esri et ses fournisseurs')},{Pharmacies:cluster,'Carte de chaleur':heat,'Zones tampons':buffers}).addTo(map);
+L.control.scale({imperial:false}).addTo(map);
+function control(position,cls,fill){const c=L.control({position});c.onAdd=()=>{const d=L.DomUtil.create('div',cls);fill(d);L.DomEvent.disableClickPropagation(d);return d};c.addTo(map)}
+control('topleft','tools',d=>[['Tout le Togo',()=>map.setView([8.6,1.1],7)],['Ma position',locate],['Plein écran',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()]].forEach(([t,f])=>{const b=L.DomUtil.create('button','',d);b.textContent=t;b.onclick=f}));
+control('bottomright','leg',d=>d.innerHTML=Object.entries(COL).map(([k,v])=>`<div class="k"><i style="background:${v}"></i>${esc(k)}</div>`).join('')+'<div class="k">Cercle chiffré : pharmacies regroupées</div><div id="vis"></div><div id="cur"></div>');
+map.on('mousemove',e=>$('cur').textContent=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5));
+function visible(){if(loaded)$('vis').textContent=view.filter(o=>map.getBounds().contains(o.ll)).length+' pharmacies dans la vue'}
+map.on('moveend',visible);
+
+/* Position */
+const say=m=>$('etat').textContent=m;
+function geo(ok,fail){
+ if(!navigator.geolocation||!isSecureContext)return fail('La localisation exige un navigateur compatible et une adresse HTTPS.');
+ navigator.geolocation.getCurrentPosition(p=>ok(L.latLng(p.coords.latitude,p.coords.longitude)),e=>fail({1:'Autorisation de localisation refusée.',2:'Position indisponible (GPS ou réseau).',3:'Délai de localisation dépassé.'}[e.code]||'Localisation impossible.'),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+}
+function locate(){geo(ll=>{meDot?.remove();meDot=L.circleMarker(ll,{radius:8,color:'#fff',fillColor:'#1A73E8',fillOpacity:1}).addTo(map);map.setView(ll,14)},m=>alert(m))}
+
+/* Données */
+async function get(u){const r=await fetch(u);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(!Array.isArray(d.features))throw Error('GeoJSON invalide');return d.features}
+async function load(){
+ const [P,C]=await Promise.allSettled([get('./pharmacies.geojson'),get('./communes.geojson')]);
+ if(C.status==='fulfilled'){communes=C.value;
+  /* Rapprochement des noms entre les deux fichiers (accents, espaces, « Bassar » = « Bassar 1 ») */
+  const key=s=>norm(s).trim().replace(/^bassar$/,'bassar 1'),names=new Map((P.value||[]).map(f=>[key(f.properties[F.c]),f.properties[F.c]]));
+  communes.forEach(f=>f.properties[NOM]=names.get(key(f.properties[NOM]))||f.properties[NOM].trim());
+  const lc=L.geoJSON(communes,{style:{color:'#101D35',weight:1,fillOpacity:.03},onEachFeature:(f,l)=>{const n=f.properties[NOM];l.bindTooltip(esc(n),{sticky:true});l.on('click',()=>{map.fitBounds(l.getBounds());if(loaded){$('r').value=$('pf').value='';fill();$('c').value=n;apply(false)}})}}).addTo(map);
+  layers.addOverlay(lc,'Communes')}
+ if(P.status!=='fulfilled')return say('Données indisponibles : pharmacies.geojson n’a pas pu être lu ('+P.reason.message+').');
+ P.value.forEach(f=>{const [x,y]=f.geometry?.coordinates||[];
+  if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>180||Math.abs(y)>90)return;
+  const p=f.properties,i=all.length,o={p,i,f,ll:L.latLng(y,x),txt:norm([p.pharmacie_nom,p.commune_nom_bdd,p.canton_nom_bdd,p.prefecture_nom_bdd,p.region_nom_bdd,p.pharmacie_type].join(' '))};
+  o.m=L.marker(o.ll,{title:p.pharmacie_nom,icon:L.divIcon({className:'',iconSize:[22,22],html:`<span class="pin" style="background:${COL[p.pharmacie_type]||'#666'}">+</span>`})})
+   .bindPopup(()=>`<b>${esc(p.pharmacie_nom)}</b><br>${esc(p.pharmacie_type)}<br>${esc(p.commune_nom_bdd)}<br><br><button class="go" onclick="go(${i})">M’Y RENDRE</button>`)
+   .on('click',()=>{tab('ex');select(o,false)});
+  all.push(o)});
+ if(!all.length)return say('Le jeu de données des pharmacies est vide.');
+ loaded=true;restore();
+}
+
+/* Recherche et filtres */
+const val=k=>$(k).value;
+function fill(){Object.keys(LABEL).forEach(k=>{const cur=val(k);
+ const names=all.filter(o=>((k!=='pf'&&k!=='c')||!val('r')||o.p[F.r]===val('r'))&&(k!=='c'||!val('pf')||o.p[F.pf]===val('pf'))).map(o=>o.p[F[k]]);
+ if(k==='c'&&communes&&!val('r')&&!val('pf'))names.push(...communes.map(f=>f.properties[NOM]));
+ $(k).innerHTML=`<option value="">${LABEL[k]}</option>`+[...new Set(names)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).map(n=>`<option>${esc(n)}</option>`).join('');
+ $(k).value=cur})}
+const item=(o,info)=>`<li><button data-i="${o.i}">${esc(o.p.pharmacie_nom)}<small>${esc(info)}</small></button></li>`;
+function apply(zoom=true){
+ if(!loaded)return;
+ const q=norm(val('q')).trim().split(/\s+/);
+ view=all.filter(o=>Object.keys(LABEL).every(k=>!val(k)||o.p[F[k]]===val(k))&&q.every(w=>o.txt.includes(w)));
+ cluster.clearLayers();cluster.addLayers(view.map(o=>o.m));
+ const pts=view.map(o=>[o.ll.lat,o.ll.lng,.7]);map.hasLayer(heat)?heat.setLatLngs(pts):heat._latlngs=pts;
+ if(zoom&&view.length&&view.length<all.length)map.fitBounds(L.latLngBounds(view.map(o=>o.ll)),{maxZoom:15});
+ say(view.length?`${view.length} résultat(s) sur ${all.length} pharmacies recensées dans le fichier.`:'Aucune pharmacie recensée pour ces critères. Cela ne prouve pas qu’il n’en existe aucune.');
+ $('list').innerHTML=view.slice(0,40).map(o=>item(o,o.p.commune_nom_bdd+', '+o.p.region_nom_bdd)).join('')+(view.length>40?'<li><small>Précisez la recherche pour afficher les autres.</small></li>':'');
+ $('n').textContent=`${view.length} pharmacies dans la sélection à exporter.`;
+ if($('st').classList.contains('on'))stats();
+ visible();hash()}
+
+/* Fiche */
+const km=m=>(m/1000).toFixed(2).replace('.',',')+' km';
+const copy=t=>navigator.clipboard?.writeText(t).then(()=>say('Copié : '+t),()=>prompt('Copiez :',t))||prompt('Copiez :',t);
+function select(o,move=true){
+ sel=o;const p=o.p,c=o.ll.lat.toFixed(6)+', '+o.ll.lng.toFixed(6);
+ const days=String(p.ouverture??'').replace(/[{}]/g,'').split(',').sort((a,b)=>J.indexOf(a)-J.indexOf(b)).join(', ');
+ const rows=[['Type',p.pharmacie_type],['Secteur',p.pharmacie_secteur],['Canton',p.canton_nom_bdd],['Commune',p.commune_nom_bdd],['Préfecture',p.prefecture_nom_bdd],['Région',p.region_nom_bdd],['Jours d’ouverture',days],['Année (champ « annee »)',p.annee],['Coordonnées',c]];
+ if(A&&A!==o)rows.push(['Distance depuis '+A.p.pharmacie_nom,km(map.distance(A.ll,o.ll))]);
+ $('fiche').hidden=false;
+ $('fiche').innerHTML=`<h2>${esc(p.pharmacie_nom)}</h2><dl>${rows.filter(r=>r[1]).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl><button class="go" onclick="go(${o.i})">M’Y RENDRE</button><div class="row"><button onclick="show(${o.i})">Voir sur la carte</button><button onclick="copy('${c}')">Copier les coordonnées</button><button onclick="A=all[${o.i}];say('Point de mesure défini. Sélectionnez une autre pharmacie.')">Mesurer depuis ici</button></div>`;
+ if(move)show(o.i);
+ $('ex').scrollTop=0;hash()}
+function show(i){const o=all[i];map.hasLayer(cluster)&&cluster.hasLayer(o.m)?cluster.zoomToShowLayer(o.m,()=>o.m.openPopup()):map.setView(o.ll,16)}
+
+/* Itinéraire : la position n'est ni stockée ni envoyée ailleurs qu'au service ouvert */
+function urls(d,from){const D=d.lat+','+d.lng,O=from?from.lat+','+from.lng:'';return{
+ g:`https://www.google.com/maps/dir/?api=1&destination=${D}${O&&'&origin='+O}&travelmode=driving`,
+ w:`https://waze.com/ul?ll=${D}&navigate=yes`,
+ a:`https://maps.apple.com/?daddr=${D}${O&&'&saddr='+O}&dirflg=d`,
+ o:`https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${O}%3B${D}`}}
+function go(i){
+ const o=all[i],t=++token;
+ const draw=(msg,from)=>{const u=urls(o.ll,from),a=(h,x,c='btn')=>`<a class="${c}" href="${h}" target="_blank" rel="noopener" onclick="token++">${x}</a>`;
+  $('sheet').hidden=false;
+  $('sheet').innerHTML=`<h3>Itinéraire vers ${esc(o.p.pharmacie_nom)}</h3><p role="status">${msg}</p>${a(u.g,'Ouvrir Google Maps','btn go')}<div class="row">${a(u.w,'Waze')}${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?a(u.a,'Apple Plans'):''}${a(u.o,'OpenStreetMap')}<button onclick="token++;$('sheet').hidden=true">Fermer</button></div>`;return u};
+ draw('Géolocalisation en cours. Votre position sert seulement à tracer l’itinéraire et n’est pas enregistrée.');
+ geo(ll=>{if(t!==token)return;const u=draw('Position récupérée. Google Maps s’ouvre dans 3 secondes. Touchez un autre service pour changer.',ll);setTimeout(()=>t===token&&location.assign(u.g),3000)},
+  m=>{if(t===token)draw(m+' Choisissez un service : il déterminera le point de départ.'+(navigator.onLine?'':' Vous êtes hors connexion.'))});
+}
+
+/* Statistiques */
+function count(list,k){const m=new Map;list.forEach(o=>m.set(o.p[F[k]],(m.get(o.p[F[k]])||0)+1));return[...m].sort((a,b)=>b[1]-a[1])}
+function stats(){
+ $('kpi').innerHTML=`<b>${view.length}</b> pharmacies et <b>${new Set(view.map(o=>o.p[F.c])).size}</b> communes représentées dans la sélection${communes?` (${communes.length} communes dans la couche)`:''}.`;
+ const k=val('dim'),pie=k==='t'||k==='s';let d=count(view,k);
+ if(k==='a')d.sort((a,b)=>a[0]-b[0]);if(k==='c')d=d.slice(0,20);
+ chart?.destroy();$('cw').style.height=(pie?300:Math.max(200,d.length*20))+'px';
+ chart=new Chart($('ch'),{type:pie?'doughnut':'bar',data:{labels:d.map(x=>x[0]),datasets:[{label:'Pharmacies',data:d.map(x=>x[1]),backgroundColor:pie?['#101D35','#C6A15B','#1F7A5C','#8A93A6']:'#101D35'}]},
+  options:{indexAxis:pie?'x':'y',maintainAspectRatio:false,animation:false,plugins:{legend:{display:pie,position:'bottom'}},onClick:(_,e)=>{if(!e[0]||k==='a')return;$(k).value=d[e[0].index][0];fill();apply()}}});
+ const n=new Map(count(all,'c'));
+ $('low').innerHTML=communes?communes.map(f=>[f.properties[NOM],n.get(f.properties[NOM])||0]).sort((a,b)=>a[1]-b[1]).slice(0,12).map(([c,v])=>`<tr><td>${esc(c)}</td><td>${v||'aucune recensée'}</td></tr>`).join(''):'<tr><td>Donnée indisponible : couche des communes non chargée.</td></tr>'}
+
+/* Analyses */
+function nearest(from,skip){$('near').innerHTML=all.filter(o=>o!==skip&&['t','s'].every(k=>!val(k)||o.p[F[k]]===val(k))).map(o=>[map.distance(from,o.ll),o]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(([d,o])=>item(o,km(d)+' à vol d’oiseau')).join('')||'<li>Aucune pharmacie dans la sélection.</li>'}
+$('nearMe').onclick=()=>geo(ll=>nearest(ll),m=>$('near').innerHTML='<li>'+m+'</li>');
+$('nearSel').onclick=()=>sel?nearest(sel.ll,sel):$('near').innerHTML='<li>Sélectionnez d’abord une pharmacie.</li>';
+function buffer(list){const r=+val('km')*1000,info=$('bufinfo');buffers.clearLayers();map.addLayer(buffers);
+ if(!(r>0))return info.textContent='Saisissez un rayon positif.';
+ if(!list.length)return info.textContent='Aucune pharmacie à entourer.';
+ list.forEach(o=>L.circle(o.ll,{radius:r,color:'#C6A15B',weight:1,fillOpacity:.12,interactive:false}).addTo(buffers));
+ info.textContent=list.length===1?`${all.filter(o=>o!==list[0]&&map.distance(list[0].ll,o.ll)<=r).length} autre(s) pharmacie(s) recensée(s) à moins de ${km(r)}.`:`${list.length} zones de ${km(r)} affichées.`;
+ map.fitBounds(L.featureGroup(buffers.getLayers()).getBounds())}
+$('bufSel').onclick=()=>sel?buffer([sel]):$('bufinfo').textContent='Sélectionnez d’abord une pharmacie.';
+$('bufAll').onclick=()=>buffer(view);$('bufX').onclick=()=>{buffers.clearLayers();$('bufinfo').textContent=''};
+
+/* Exports et partage */
+function save(name,type,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('gj').onclick=()=>{if(loaded)save('pharmacies_selection.geojson','application/geo+json',JSON.stringify({type:'FeatureCollection',features:view.map(o=>o.f)}))};
+$('csv').onclick=()=>{if(!loaded)return;const keys=Object.keys(all[0].p),q=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+ save('pharmacies_selection.csv','text/csv;charset=utf-8','\ufeff'+[[...keys,'longitude','latitude'].map(q).join(';'),...view.map(o=>[...keys.map(k=>q(o.p[k])),o.ll.lng,o.ll.lat].join(';'))].join('\n'))};
+$('print').onclick=()=>print();$('share').onclick=()=>copy(location.href);
+function hash(){const u=new URLSearchParams;KEYS.forEach(k=>val(k)&&u.set(k,val(k)));if(sel)u.set('p',sel.p.FID);history.replaceState(null,'','#'+u)}
+function restore(){const u=new URLSearchParams(location.hash.slice(1)),wanted=u.get('p');KEYS.forEach(k=>{fill();$(k).value=u.get(k)||''});fill();apply();const o=all.find(x=>x.p.FID===wanted);if(o)select(o)}
+
+/* Interface */
+function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));if(t==='st'&&loaded)stats()}
+document.querySelector('nav').onclick=e=>e.target.dataset.t&&tab(e.target.dataset.t);
+document.querySelector('aside').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){tab('ex');select(all[b.dataset.i])}});
+$('q').oninput=()=>apply();$('dim').onchange=()=>loaded&&stats();
+Object.keys(LABEL).forEach(k=>$(k).onchange=()=>{if(k==='r')$('pf').value=$('c').value='';if(k==='pf')$('c').value='';fill();apply()});
+$('reset').onclick=()=>{KEYS.forEach(k=>$(k).value='');sel=null;$('fiche').hidden=true;fill();apply(false);map.setView([8.6,1.1],7)};
+load();
+</script>
+</body>
+</html>
