@@ -1,0 +1,15 @@
+:root{--w:370px}
+.ticker,#panel-analyse,#side-menu>div:not(.menu-item),#filterStatusSelect,button[onclick*="panel-analyse"],#uc-t{display:none!important}
+#map{left:var(--w);right:0;width:auto}
+.ui-controls{left:calc(50% + var(--w)/2)}
+#uc{position:fixed;top:73px;bottom:0;left:0;width:var(--w);z-index:1500;overflow:auto;background:#101D35;color:#fff;padding:14px}
+#uc h2{font:700 13px Montserrat,sans-serif;color:#C6A15B;margin:20px 0 8px}
+#uc select,#uc input,#uc button{width:100%;padding:8px;margin-top:5px;border:1px solid #ffffff33;border-radius:6px;background:#1b2b4b;color:#fff;font:inherit;text-align:left}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#kpi{margin-top:14px}.k{border-left:3px solid #C6A15B;background:#ffffff0d;padding:8px 10px}.k b{display:block;font:700 26px Montserrat,sans-serif}
+.bar{height:4px;background:#C6A15B;margin:2px 0 8px}
+#uc .chart-container{background:#fff;border-radius:8px;padding:6px;margin:6px 0 0}
+#hi{white-space:pre-wrap}
+@media(max-width:800px){:root{--w:0px}#uc{width:100%;top:45%;padding-bottom:90px;transform:translateY(110%);transition:transform .25s}#uc.on{transform:none}#uc-t{display:block!important}.ui-controls{z-index:1600}}
+@media print{body,html{overflow:visible;height:auto}header,#map,.ui-controls,#auth-bar,#side-menu,.ticker{display:none!important}#uc{position:static;width:100%;transform:none;background:#fff;color:#000}#uc::before{content:'URBAN-CLEAN, rapport de synthèse (KGM Expertise)';font-weight:700}#uc select,#uc input{color:#000;background:#fff}}
+@media(max-width:800px){.leaflet-bottom.leaflet-right{margin-bottom:80px}body:has(#uc.on) .ui-controls>:not(#uc-t){display:none}}
