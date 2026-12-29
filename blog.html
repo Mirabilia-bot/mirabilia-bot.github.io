@@ -2123,61 +2123,6 @@ footer { padding: 40px var(--px) 20px; }
   </div>
 </section>
 
-<!-- ════════ KGM INTELLIGENCE (AI) ════════ -->
-<section class="intelligence-section" id="intelligence" aria-labelledby="ai-title">
-  <div class="intelligence-inner">
-    <div class="section-header centered" style="margin-bottom:40px;">
-      <div class="section-eyebrow" style="justify-content:center;color:var(--gold-300);">
-        <span class="section-eyebrow-line" style="background:var(--gold-400)"></span>
-        IA Territoriale
-      </div>
-      <h2 class="section-title" id="ai-title" style="color:white;">KGM Intelligence</h2>
-      <p class="section-desc" style="color:rgba(255,255,255,0.5);margin:0 auto;">
-        Interrogez la base de connaissances territoriales. Posez vos questions sur la gouvernance locale, le droit des collectivités et les SIG au Togo.
-      </p>
-    </div>
-
-    <div class="ai-interface reveal">
-      <div class="ai-header">
-        <div class="ai-dots" aria-hidden="true">
-          <div class="ai-dot"></div>
-          <div class="ai-dot"></div>
-          <div class="ai-dot"></div>
-        </div>
-        <span class="ai-title">KGM Intelligence — Base de connaissances territoriales (En maintenance)</span>
-        <div class="ai-status" aria-label="Statut : en ligne">
-          <div class="ai-status-dot" aria-hidden="true"></div>
-          En ligne
-        </div>
-      </div>
-
-      <div class="ai-input-suggestions" aria-label="Questions suggérées">
-        <button class="ai-suggestion" onclick="askSuggestion(this)">Qu'est-ce qu'un PDC ?</button>
-        <button class="ai-suggestion" onclick="askSuggestion(this)">Loi 2019-006 expliquée</button>
-        <button class="ai-suggestion" onclick="askSuggestion(this)">SIG et fiscalité locale</button>
-        <button class="ai-suggestion" onclick="askSuggestion(this)">Budget participatif Togo</button>
-        <button class="ai-suggestion" onclick="askSuggestion(this)">Communes et développement</button>
-      </div>
-
-      <div class="ai-chat" id="ai-chat" role="log" aria-live="polite" aria-label="Conversation avec KGM Intelligence">
-        <div class="ai-message assistant">
-          <div class="ai-avatar" aria-hidden="true">K</div>
-          <div class="ai-bubble">
-            Bonjour. Je suis <strong>KGM Intelligence</strong>, votre assistant en gouvernance territoriale et SIG au Togo. Posez-moi vos questions sur la décentralisation, le droit des collectivités, la géomatique ou le développement local.
-          </div>
-        </div>
-      </div>
-
-      <div class="ai-input-wrap">
-        <textarea id="ai-query" rows="1" placeholder="Posez votre question sur la gouvernance territoriale au Togo…" aria-label="Votre question" onkeydown="handleAiKeydown(event)"></textarea>
-        <button class="ai-send-btn" id="ai-send" onclick="sendAiQuery()" aria-label="Envoyer la question">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ════════ RECOMMANDATIONS ════════ -->
 <section class="reco-section" id="recommandations" aria-labelledby="reco-title">
   <div style="max-width:1300px;margin:0 auto;padding:0 5%;">
